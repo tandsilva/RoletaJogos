@@ -1,0 +1,86 @@
+package BackEnd;
+
+import java.util.List;
+
+public class BackendFacade {
+    private final ScoreExtractor extractor = new ScoreExtractor();
+    private final StatisticsService stats = new StatisticsService();
+
+    public String processToString(String rawText) {
+        // Extrai nome do time e ano 2026 do texto de busca (se possível)
+        String time = extrairTime(rawText);
+        String ano = "2026";
+
+        // Filtra apenas linhas relevantes
+        StringBuilder statsOnly = new StringBuilder();
+        String[] linhas = rawText.split("\\r?\\n");
+        for (String linha : linhas) {
+            String l = linha.toLowerCase();
+            if ((l.contains("corner") || l.contains("escanteio") || l.contains("foul") || l.contains("falta") || l.contains("goal") || l.contains("gols"))
+                && l.matches(".*\\d+.*")
+                && !l.contains("http") && !l.contains(".com") && !l.contains("anúncio") && !l.contains("traduzir") && !l.contains("fotmob") && !l.contains("espn") && !l.contains("ogol") && !l.contains("win") && !l.contains("playerstats") && !l.contains("fbref") && !l.contains("one-versus-one") && !l.contains("footystats") && !l.contains("corner-stats")) {
+                statsOnly.append(linha.trim()).append("\n");
+            }
+        }
+
+        // Extrai estatísticas específicas
+        String texto = rawText.toLowerCase();
+        StringBuilder saida = new StringBuilder();
+        saida.append("Time: ").append(time != null ? time : "-").append("\n");
+
+        // Vitórias
+        String vitorias = extrairValorLinha(texto, "vit[óo]rias?[:=]?\\s*(\\d+)");
+        if (vitorias != null) saida.append("Vitórias: ").append(vitorias).append("\n");
+
+        // Gols
+        String gols = extrairValorLinha(texto, "gols?[:=]?\\s*(\\d+)");
+        if (gols != null) saida.append("Gols: ").append(gols).append("\n");
+
+        // Escanteios
+        String escanteios = extrairValorLinha(texto, "escanteios?[:=]?\\s*(\\d+[.,]?\\d*)");
+        if (escanteios != null) saida.append("Escanteios: ").append(escanteios).append("\n");
+
+        // Média de escanteios
+        String mediaEscanteios = extrairValorLinha(texto, "m[eé]dia de escanteios?[:=]?\\s*(\\d+[.,]?\\d*)");
+        if (mediaEscanteios != null) saida.append("Média de escanteios: ").append(mediaEscanteios).append("\n");
+
+        // Média de faltas
+        String mediaFaltas = extrairValorLinha(texto, "m[eé]dia de faltas?[:=]?\\s*(\\d+[.,]?\\d*)");
+        if (mediaFaltas != null) saida.append("Média de faltas: ").append(mediaFaltas).append("\n");
+
+        // Faltas
+        String faltas = extrairValorLinha(texto, "faltas?[:=]?\\s*(\\d+[.,]?\\d*)");
+        if (faltas != null) saida.append("Faltas: ").append(faltas).append("\n");
+
+        return saida.toString().trim();
+    }
+
+    private String extrairValorLinha(String texto, String regex) {
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(regex);
+        java.util.regex.Matcher matcher = pattern.matcher(texto);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        return null;
+    }
+    }
+
+    private String extrairValor(String texto, String regex) {
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(regex, java.util.regex.Pattern.CASE_INSENSITIVE);
+        java.util.regex.Matcher matcher = pattern.matcher(texto);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        return null;
+    }
+
+    private String extrairTime(String texto) {
+        // Tenta extrair o nome do time do texto de busca
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("do ([A-Za-zÀ-ú ]+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+        java.util.regex.Matcher matcher = pattern.matcher(texto);
+        if (matcher.find()) {
+            return matcher.group(1).trim();
+        }
+        return null;
+    }
+}
